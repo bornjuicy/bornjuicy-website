@@ -806,6 +806,25 @@ html.story #d-chia .cap,html.story #d-chia .more{grid-column:1}
   .can-card .cc-n{font-size:17px}
   .can-card .cc-k{display:none}
 }
+/* phones, short screens (browser bars): tighter hero text so the cans get the room */
+@media (max-width:480px) and (max-height:780px){
+  .hero-copy{gap:8px;padding-top:calc(var(--nav) + env(safe-area-inset-top,0px) + 6px)}
+  .hero h1{font-size:clamp(40px,11.5vw,50px)}
+  .hero .lede{padding:6px 12px;line-height:1.35}
+  .hero-open{margin:2px 0 0}
+  .hero .cta{margin-top:0}
+}
+@media (max-width:480px) and (max-height:640px){.hero h1{font-size:clamp(32px,9.5vw,36px);max-width:5.2em}}   /* two lines, so the sound-word sticker sits beside it */
+/* phones: a tapped can's name and price take over the best-seller strip (same slot), never a card over the cans */
+@media (max-width:480px){
+  .hero .can-card{transform:none!important;left:12px;right:12px;top:auto;bottom:max(14px,env(safe-area-inset-bottom,0px));max-width:none;min-width:0;min-height:56px;
+    z-index:6;grid-template-columns:1fr auto;align-items:center;column-gap:12px;row-gap:2px;padding:8px 16px;transition:opacity .25s ease}
+  .hero .can-card::before,.hero .can-card::after{display:none}
+  .hero .can-card .cc-n{grid-column:1;font-size:17px}
+  .hero .can-card .cc-p{grid-column:2;grid-row:1;text-align:right}
+  .hero .can-card .cc-a{grid-column:1/-1;margin-top:0}
+  .hero:has(.can-card.on) .hero-foot .best{visibility:hidden}
+}
 </style>
 </head>
 <body>
@@ -1037,6 +1056,7 @@ const hero = document.getElementById('top');
 const canvas = document.getElementById('cans');
 const poster = document.getElementById('poster');
 const card = document.getElementById('card');
+const STRIP_MQ = matchMedia('(max-width:480px)'), STRIP = () => STRIP_MQ.matches;   /* phones: the card is the bottom strip */
 const row = document.getElementById('row');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const saveData = !!(navigator.connection && navigator.connection.saveData);
@@ -1293,9 +1313,14 @@ void main() {`)
     if (phone) {   /* big: the outer cans spill off the sides; two full rows in the clear band under the order chips (4 Dec) */
       const relTop = el => { let y = 0; for (let e = el; e && e !== hero; e = e.offsetParent) y += e.offsetTop; return y; };   /* layout position, ignores intro transforms */
       const ctaEl = hero.querySelector('.cta'), bestEl = hero.querySelector('.hero-foot .best');
-      const bTop = (ctaEl ? relTop(ctaEl) + ctaEl.offsetHeight : H * .48) + 26, bBot = (bestEl ? relTop(bestEl) : H * .9) - 12, w2px = visH / H;
-      cols = 5; rows = 2; scale = Math.min(.64, visH * .2 / BODY, (bBot - bTop) * w2px / (rows * BODY * 1.04 * 1.14));
-      sx = scale * 1.1; sy = scale * BODY * 1.04; cx = 0; cy = -(((bTop + bBot) / 2) / H - .5) * visH;
+      const bTop = (ctaEl ? relTop(ctaEl) + ctaEl.offsetHeight : H * .48) + 20, bBot = (bestEl ? relTop(bestEl) : H * .9) - 28, w2px = visH / H;
+      /* big cans on every phone height (5 Dec): a can is at least 22% of the visible height and 120 px; two rows only when both fit that big */
+      const band = bBot - bTop, canMin = Math.max(H * .22, 120);
+      rows = band >= 2 * canMin * 1.15 ? 2 : 1;
+      const canPx = Math.max(Math.min(band / rows / 1.15, H * (rows === 1 ? .34 : .26)), Math.min(canMin, band / 1.15));
+      scale = canPx * w2px / BODY; sx = scale * 1.1; sy = scale * BODY * 1.04;
+      cols = Math.max(3, Math.min(7, Math.ceil(visW / sx) + 1)); cx = 0; cy = -(((bTop + bBot) / 2) / H - .5) * visH;
+      window.BJ_LAYOUT = { rows, cols, canPx: Math.round(canPx), band: Math.round(band) };   /* read by the phone gate */
     } else {
       cols = aspect > 1.9 ? 8 : 7; rows = 3; scale = visH * .33 / BODY;   /* in your face: full height, bleeding off the right */
       sx = scale * 1.18; sy = scale * BODY * 1.0; cx = visW * .25; cy = -visH * .01;
@@ -1322,7 +1347,11 @@ void main() {`)
     }
     cans.forEach(c => place(c));
   }
-  function place(c) { c.g.scale.setScalar(layout.scale * (1 + c.f * .22)); }
+  function place(c) { c.g.scale.setScalar(layout.scale * (1 + c.f * (STRIP() ? .1 : .22))); }
+  /* read-only, for the phone gate: each can's on-screen box (its bounding-box corners projected), in CSS px of the hero */
+  window.BJ_CAN_BOXES = () => cans.map(c => { c.g.updateWorldMatrix(true, false); const v = new THREE.Vector3(); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    for (const a of [-.5, .5]) for (const b of [-BODY / 2, BODY / 2]) for (const z of [-.5, .5]) { v.set(a, b, z).applyMatrix4(c.g.matrixWorld).project(camera); const X = (v.x * .5 + .5) * W, Y = (-v.y * .5 + .5) * H; x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y); }
+    return [x0, y0, x1, y1].map(Math.round); });
 
   /* ---- sizing ---- */
   let W = 0, H = 0;
@@ -1513,7 +1542,7 @@ void main() {`)
     const t = POSTER_MODE ? 0 : (now - t0) / 1000;
 
     /* nobody touching it: spotlight a different drink every few seconds so the colours keep moving */
-    if (!userFocus && !POSTER_MODE && now - lastUser > 5000) {
+    if (!userFocus && !POSTER_MODE && !STRIP() && now - lastUser > 5000) {
       const slot = Math.floor((now - t0) / 3400);
       if (slot !== autoIdx) {
         autoIdx = slot;
@@ -1528,6 +1557,7 @@ void main() {`)
     /* the page pins the hero while the ink floods; it reports progress in BJ_HERO_P (else: plain scroll) */
     const scrollP = typeof window.BJ_HERO_P === 'number' ? window.BJ_HERO_P : Math.max(0, Math.min(1, -hero.getBoundingClientRect().top / Math.max(1, H)));
     { const cv1 = scrollP > .12 ? 'hidden' : ''; if (cv1 !== cardVis) { cardVis = cv1; card.style.visibility = cv1; } }
+    if (focus && STRIP() && (now - lastUser > 4000 || scrollP > .04)) { userFocus = false; setFocus(null, false); }
     if (scrollP >= .985 && !POSTER_MODE) { requestAnimationFrame(frame); return; }   /* fully under the ink: nothing to move or draw until it lifts */
     const spread = 1 + scrollP * .45;
     wall.position.set(layout.cx, layout.cy + scrollP * layout.visH * .08, 0);
@@ -1557,7 +1587,7 @@ void main() {`)
       const k = POSTER_MODE ? 1 : Math.max(0, Math.min(1, (t - c.delay) / 1.5)), e = 1 - Math.pow(1 - k, 4);
       const intro = (1 - e) * layout.visH * .9;
       const bob = Math.sin(t * c.speed + c.phase) * .1 * layout.scale;
-      c.g.position.set(px + c.o.x, py + bob - intro + c.o.y, c.gz * (1 - c.f) + c.f * (layout.phone ? 2.6 : 3.6) + scrollP * (c.gz) * 1.2 + c.o.z);
+      c.g.position.set(px + c.o.x, py + bob - intro + c.o.y + (STRIP() ? c.f * layout.scale * BODY * .08 : 0), c.gz * (1 - c.f) + c.f * (STRIP() ? 1 : layout.phone ? 2.6 : 3.6) + scrollP * (c.gz) * 1.2 + c.o.z);
       c.g.rotation.y = (c.spin + Math.sin(t * .35 * c.speed + c.phase) * .45) * (1 - c.f) + scrollP * c.spin * 1.4 + (1 - e) * c.spin * 7;
       c.g.rotation.z = c.tilt * (1 - c.f) + Math.sin(t * .5 + c.phase) * .03 + c.o.r * .08;
       c.g.rotation.y += c.o.r * .25;
@@ -1661,9 +1691,14 @@ async function start2d(opts) {
     if (phone) {
       const relTop = el => { let y = 0; for (let e = el; e && e !== hero; e = e.offsetParent) y += e.offsetTop; return y; };   /* layout position, ignores intro transforms */
       const ctaEl = hero.querySelector('.cta'), bestEl = hero.querySelector('.hero-foot .best');
-      const bTop = (ctaEl ? relTop(ctaEl) + ctaEl.offsetHeight : H * .48) + 26, bBot = (bestEl ? relTop(bestEl) : H * .9) - 12, w2px = visH / H;
-      cols = 5; rows = 2; scale = Math.min(.64, visH * .2 / BODY, (bBot - bTop) * w2px / (rows * BODY * 1.04 * 1.14));
-      sx = scale * 1.1; sy = scale * BODY * 1.04; cx = 0; cy = -(((bTop + bBot) / 2) / H - .5) * visH;
+      const bTop = (ctaEl ? relTop(ctaEl) + ctaEl.offsetHeight : H * .48) + 20, bBot = (bestEl ? relTop(bestEl) : H * .9) - 28, w2px = visH / H;
+      /* big cans on every phone height (5 Dec): a can is at least 22% of the visible height and 120 px; two rows only when both fit that big */
+      const band = bBot - bTop, canMin = Math.max(H * .22, 120);
+      rows = band >= 2 * canMin * 1.15 ? 2 : 1;
+      const canPx = Math.max(Math.min(band / rows / 1.15, H * (rows === 1 ? .34 : .26)), Math.min(canMin, band / 1.15));
+      scale = canPx * w2px / BODY; sx = scale * 1.1; sy = scale * BODY * 1.04;
+      cols = Math.max(3, Math.min(7, Math.ceil(visW / sx) + 1)); cx = 0; cy = -(((bTop + bBot) / 2) / H - .5) * visH;
+      window.BJ_LAYOUT = { rows, cols, canPx: Math.round(canPx), band: Math.round(band) };   /* read by the phone gate */
     }
     else { cols = aspect > 1.9 ? 8 : 7; rows = 3; scale = visH * .33 / BODY; sx = scale * 1.18; sy = scale * BODY * 1.0; cx = visW * .25; cy = -visH * .01; }
     const key = [cols, rows, phone].join();
@@ -1795,7 +1830,7 @@ async function start2d(opts) {
     const t = calm ? 0 : (now - t0) / 1000;
 
     /* nobody touching it: spotlight a different drink every few seconds (not in calm mode) */
-    if (!calm && !userFocus && now - lastUser > 5000) {
+    if (!calm && !userFocus && !STRIP() && now - lastUser > 5000) {
       const slot = Math.floor((now - t0) / 3400);
       if (slot !== autoIdx) {
         autoIdx = slot;
@@ -1809,6 +1844,7 @@ async function start2d(opts) {
     lean.x += (lean.tx - lean.x) * Math.min(1, dt * 3); lean.y += (lean.ty - lean.y) * Math.min(1, dt * 3);
     const scrollP = typeof window.BJ_HERO_P === 'number' ? window.BJ_HERO_P : Math.max(0, Math.min(1, -hero.getBoundingClientRect().top / Math.max(1, H)));
     { const cv1 = scrollP > .12 ? 'hidden' : ''; if (cv1 !== cardVis) { cardVis = cv1; card.style.visibility = cv1; } }
+    if (focus && STRIP() && (now - lastUser > 4000 || scrollP > .04)) { userFocus = false; setFocus(null, false); }
     const spread = 1 + scrollP * .45;
     wx0 = layout.cx; wy0 = layout.cy + scrollP * layout.visH * .08;
     const lk = calm ? .5 : 1, ry = lean.x * .5 * lk, rx = lean.y * .28 * lk; cry = Math.cos(ry); sry = Math.sin(ry); crx = Math.cos(rx); srx = Math.sin(rx);
@@ -1841,7 +1877,7 @@ async function start2d(opts) {
       const k = settled ? 1 : Math.max(0, Math.min(1, (t - c.delay) / 1.5)), e = 1 - Math.pow(1 - k, 4);
       const intro = (1 - e) * layout.visH * .9;
       const bob = calm ? 0 : Math.sin(t * c.speed + c.phase) * .1 * layout.scale;
-      const lx = px + c.o.x, ly = py + bob - intro + c.o.y, lz = c.gz * (1 - c.f) + c.f * (layout.phone ? 2.6 : 3.6) + scrollP * c.gz * 1.2 + c.o.z;
+      const lx = px + c.o.x, ly = py + bob - intro + c.o.y + (STRIP() ? c.f * layout.scale * BODY * .08 : 0), lz = c.gz * (1 - c.f) + c.f * (STRIP() ? 1 : layout.phone ? 2.6 : 3.6) + scrollP * c.gz * 1.2 + c.o.z;
       const rotY = (c.spin + Math.sin(t * .35 * c.speed + c.phase) * .45) * (1 - c.f) + scrollP * c.spin * 1.4 + (1 - e) * c.spin * 7 + c.o.r * .25;
       const rotZ = c.tilt * (1 - c.f) + Math.sin(t * .5 + c.phase) * .03 + c.o.r * .08;
       const rotX = .04 * (1 - c.f);
@@ -1849,7 +1885,7 @@ async function start2d(opts) {
       const x1 = lx * cry + lz * sry, z1 = -lx * sry + lz * cry;
       const X = x1 + wx0, Y = ly * crx - z1 * srx + wy0, Z = ly * srx + z1 * crx;
       c.w.x = X; c.w.y = Y; c.w.z = Z;
-      const D = CAMZ - Z, kp = F / D, sc = layout.scale * (1 + c.f * .22);
+      const D = CAMZ - Z, kp = F / D, sc = layout.scale * (1 + c.f * (STRIP() ? .1 : .22));
       const a = rotX + rx, L = Math.hypot(X, Y, D);
       const dot = Math.max(-.5, Math.min(.5, (-Y * Math.cos(a) + D * Math.sin(a)) / L));   /* how much lid (+) or base (-) we see */
       const Rp = R * sc * kp;

@@ -825,6 +825,8 @@ html.story #d-chia .cap,html.story #d-chia .more{grid-column:1}
   .hero .can-card .cc-a{grid-column:1/-1;margin-top:0}
   .hero:has(.can-card.on) .hero-foot .best{visibility:hidden}
 }
+/* phones: the sticker is placed by the fitter below; until then it stays out of sight (it never sits on the text) */
+@media (max-width:480px){.sfx-hero:not(.fit)>*{visibility:hidden}.sfx-hero.off{display:none}}
 </style>
 </head>
 <body>
@@ -879,6 +881,37 @@ html.story #d-chia .cap,html.story #d-chia .more{grid-column:1}
     </div>
   </div>
   <p class="sfx sfx-hero" aria-hidden="true"><span>ゴクゴク</span><small>goku goku · gulp!</small></p>
+<script>/* phones: sticker fits beside the headline, never over the hero text */
+(function(){
+  var s=document.querySelector('.sfx-hero'), hero=document.getElementById('top'); if(!s||!hero||!window.ResizeObserver) return;
+  var mq=matchMedia('(max-width:480px)'), q=function(x){return document.querySelector('.hero '+x)};
+  var kick=q('.kick'), h1=document.getElementById('hero-h'), lede=q('.lede'), open=q('.hero-open'), cta=q('.cta'), G=10, T=Math.sin(7*Math.PI/180), C=Math.cos(7*Math.PI/180);
+  function box(e){var x=0,y=0;for(var n=e;n&&n!==hero;n=n.offsetParent){x+=n.offsetLeft;y+=n.offsetTop}return [x,y,x+e.offsetWidth,y+e.offsetHeight]}
+  function fit(){
+    var st=s.style; st.left=st.top=st.right=st.bottom=st.scale=''; s.classList.remove('off');
+    if(!mq.matches||!kick||!h1||!lede||!cta){s.classList.remove('fit','off');return}
+    var obs=[box(kick),box(lede),box(cta)], ls=h1.querySelectorAll('.hl,.hw'), i;
+    for(i=0;i<ls.length;i++) obs.push(box(ls[i]));
+    if(!ls.length) obs.push(box(h1));
+    if(open&&!open.hidden&&open.offsetParent) obs.push(box(open));
+    var k0=box(kick), H1=box(h1), x0=k0[0], x1=hero.clientWidth-x0, y0=k0[1], y1=box(cta)[1]-G, mid=(H1[1]+H1[3])/2;
+    var W=s.offsetWidth, H=s.offsetHeight, bw=W*C+H*T, bh=W*T+H*C;
+    for(var k=1;k>=.55;k-=.01){
+      var w=bw*k, h=bh*k, best=null;
+      for(var y=y0;y+h<=y1;y+=2){
+        var xr=x0;
+        for(i=0;i<obs.length;i++){var o=obs[i]; if(o[3]>y-G&&o[1]<y+h+G&&o[2]>xr) xr=o[2]}
+        if(xr+G+w<=x1&&(!best||Math.abs(y+h/2-mid)<Math.abs(best+h/2-mid))) best=y;
+      }
+      if(best!==null){var l=x1-w; st.right=st.bottom='auto'; st.left=(l+w/2-W/2).toFixed(1)+'px'; st.top=(best+h/2-H/2).toFixed(1)+'px'; st.scale=k.toFixed(2); s.classList.add('fit'); return}
+    }
+    s.classList.remove('fit'); s.classList.add('off');
+  }
+  var raf=0, go=function(){if(!raf) raf=requestAnimationFrame(function(){raf=0;fit()})};
+  var ro=new ResizeObserver(go); [kick,h1,lede,open,cta].forEach(function(e){if(e) ro.observe(e)});
+  addEventListener('resize',go); if(document.fonts&&document.fonts.ready) document.fonts.ready.then(go);
+})();
+</script>
   <a class="can-card" id="card" href="https://wa.me/6596791309?text=Hi%20Born%20Juicy!%20I'd%20like%20to%20order." target="_blank" rel="noopener" hidden><span class="cc-k"></span><b class="cc-n"></b><span class="cc-p"></span><span class="cc-a"></span></a>
   <div class="hero-foot gut">
     <a class="best" href="#d-oolong"><span class="st"><svg aria-hidden="true"><use href="#i-star"/></svg>一番人気 · Best seller</span><span>Lemon Zest Oolong <b>S$5.30</b></span></a>

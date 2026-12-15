@@ -19,7 +19,7 @@
 <meta property="og:image:alt" content="Born Juicy: our Lemon Zest Oolong can on a lit stage (3D artwork)">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" type="image/png" sizes="96x96" href="/media/bj-icon-96.png"><link rel="apple-touch-icon" href="/media/bj-icon-180.png">
-<!-- private preview of a new homepage: a live 3D can on a dark studio stage, then the shop sections. The hero is computer-made artwork (our own code); every photo and clip below it is our own.
+<!-- the homepage: a live 3D can on a dark studio stage, then the shop sections. The hero is computer-made artwork (our own code); every photo and clip below it is our own.
      three.js 0.187 (MIT) + postprocessing 6.39 (Zlib) + Lenis 1.1.13 (MIT), all inside the site. Fonts: Cormorant Garamond + Jost (SIL Open Font License 1.1, openfontlicense.org; the licence line also sits inside each font file). No outside requests. -->
 <script>(function(d,w){var r=d.documentElement,c=' js',rm=false,calm=false;r.style.setProperty('--d',String(w.devicePixelRatio||1));
 try{rm=w.matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){}if(rm)c+=' rm';
@@ -236,6 +236,7 @@ html.calm .rv{transition:none}
 .frame img,.frame video{display:block;width:100%;height:100%;object-fit:cover}
 .frame video{position:absolute;inset:0;opacity:0;transition:opacity .8s var(--ease)}
 .frame video.on{opacity:1}
+@media (pointer:fine){.frame video.on{opacity:.99}}   /* desktop: a playing clip stays a hair under solid, so the graphics card draws it one way from the first frame of its fade to its last frame (solid is a second way of drawing, and each new way held the page for a moment the first time). Nothing to see: 1 % of the clip's own still shows through */
 .frame .pb{position:absolute;left:14px;bottom:14px;display:inline-flex;align-items:center;gap:9px;padding:9px 15px 9px 12px;border-radius:99px;background:rgba(6,10,24,.6);border:1px solid rgba(244,235,221,.3);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);font-size:11px;letter-spacing:.16em;text-transform:uppercase;transition:opacity .7s var(--ease)}
 .frame .pb svg{width:11px;height:11px;fill:currentColor}
 .frame .pb .pz,.frame[aria-pressed="true"] .pb .pl{display:none}
@@ -798,7 +799,7 @@ footer .sw{display:flex;gap:8px}
   </div>
 </div>
 
-<script>window.BJ4_3D="js/bj3d.js";window.BJ4_LOOPS={"p":[["media/loop-p-1440.mp4",754,1440],["media/loop-p-1920.mp4",1006,1920],["media/loop-p-2520.mp4",1320,2520]],"l":[["media/loop-l-1280.mp4",1280,720],["media/loop-l-1920.mp4",1920,1080]]};window.BJ4_CLIPS={"oolong":"media/clip-oolong.mp4","tea":"media/clip-tea.mp4","green":"media/clip-green.mp4","orange":"media/clip-orange.mp4","bottle":"media/clip-bottle.mp4","stage":"media/clip-stage.mp4"}</script>
+<script>window.BJ4_3D="js/bj3d.js";window.BJ4_LOOPS={"p":[["media/loop-p-1440.mp4",754,1440],["media/loop-p-1920.mp4",1006,1920],["media/loop-p-2520.mp4",1320,2520]],"l":[["media/loop-l-1280.mp4",1280,720],["media/loop-l-1920.mp4",1920,1080]]};window.BJ4_CLIPS={"oolong":"media/clip-oolong.mp4","tea":"media/clip-tea.mp4","green":"media/clip-green.mp4","orange":"media/clip-orange.mp4","bottle":"media/clip-bottle.mp4","stage":"media/clip-stage.mp4"};window.BJ4_WARM="media/clip-warm.mp4"</script>
 <script>window.BJ4_JS=["js/lenis-1.1.13.min.js"]</script>
 <script>
 (function(){
@@ -1303,6 +1304,23 @@ footer .sw{display:flex;gap:8px}
   if('IntersectionObserver' in w){clipIO=new IntersectionObserver(clipLater,{threshold:[0,.15,.3,.4,.5,.6,.7,.85,1]});clipBtns.forEach(function(b){clipIO.observe(b)})}
   else w.addEventListener('scroll',clipLater,{passive:true});
   w.addEventListener('resize',clipLater,{passive:true});w.addEventListener('pageshow',clipLater);clipLater();
+  /* a first desktop visit: the graphics card builds its drawing program for "a clip inside curved corners" the first time it draws one, and that held the page
+     for a moment just as the first clip came up. So a 10 x 15 px, 2 % copy of a 12-frame clip of ours (11 KB) is drawn once while the page loads, and is taken
+     away as soon as it has really been shown (8 frames in time and 3 of its own frames), or after 6 seconds. Desktop only; not with "Motion: off".
+     Once per browser: when it has been shown, the browser keeps the program and a note is left in its storage ('bj4-warm'), so a returning visitor
+     fetches and draws nothing. If the storage cannot be read, nothing is drawn either. */
+  (function(){var src,f,v,n=0,sh=0,t0=0,last=0,over=0;
+    try{if(!clipBtns.length||calm()||!w.matchMedia('(pointer:fine)').matches||w.localStorage.getItem('bj4-warm'))return}catch(e){return}
+    src=w.BJ4_WARM||blobOf('cv-warm','video/mp4');if(!src)return;
+    function end(){if(over)return;over=1;try{v.pause();v.removeAttribute('src');v.load()}catch(e){}if(f.parentNode)f.parentNode.removeChild(f)}
+    f=d.createElement('div');f.setAttribute('aria-hidden','true');f.style.cssText='position:fixed;left:0;top:0;width:10px;height:15px;z-index:2147483000;border-radius:4px;overflow:hidden;pointer-events:none';
+    v=d.createElement('video');v.muted=true;v.playsInline=true;v.loop=true;v.setAttribute('playsinline','');v.setAttribute('muted','');v.preload='auto';v.tabIndex=-1;
+    v.style.cssText='position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;opacity:.02';
+    function seen(){sh++;if(!over)v.requestVideoFrameCallback(seen)}
+    function tick(t){if(over)return;if(t-last<100)n++;last=t;if(n>=8&&sh>=3){try{w.localStorage.setItem('bj4-warm','1')}catch(e){}end()}else if(t-t0>6000)end();else w.requestAnimationFrame(tick)}
+    v.addEventListener('playing',function(){t0=last=w.performance.now();if(v.requestVideoFrameCallback)v.requestVideoFrameCallback(seen);else sh=3;w.requestAnimationFrame(tick)},{once:true});
+    v.addEventListener('error',end);w.setTimeout(end,12000);
+    v.src=src;f.appendChild(v);d.body.appendChild(f);try{var pr=v.play();if(pr&&pr.catch)pr.catch(end)}catch(e){end()}})();
 
   /* ---------- open now / closed, from Singapore time (open 12:30pm to 10:30pm, every day; closed 9 to 27 Dec 2026) ---------- */
   (function(){

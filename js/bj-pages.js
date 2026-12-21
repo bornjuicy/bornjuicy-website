@@ -33,4 +33,18 @@
   function paint() { var calm = R.classList.contains('calm'); if (mot) { mot.setAttribute('aria-pressed', calm ? 'false' : 'true'); mot.textContent = 'Motion: ' + (calm ? 'off' : 'on'); } if (calm) rvs.forEach(function (e) { e.classList.add('in'); }); }
   if (mot) mot.addEventListener('click', function () { var calm = !R.classList.contains('calm'); R.classList.toggle('calm', calm); try { localStorage.setItem(KEY, calm ? '1' : '0'); } catch (e) {} paint(); });
   paint();
+  /* shop closure: the same dates as the homepage. The notice leaves, and the usual hours come back, at midnight of 28 Dec in Singapore, even on a page left open */
+  (function () {
+    var END = Date.parse('2026-12-28T00:00:00+08:00'), days = [].slice.call(d.querySelectorAll('[data-days]'));
+    function paintClosed() {
+      var now = new Date(), t = now.getTime(), sg = new Date(t + now.getTimezoneOffset() * 60000 + 8 * 3600000);
+      var re = t >= END; if (R.classList.contains('reopened') !== re) R.classList.toggle('reopened', re);
+      var shut = t >= Date.parse('2026-12-09T00:00:00+08:00') && !re;
+      var n = shut && sg.getFullYear() === 2026 && sg.getMonth() === 11 ? 28 - sg.getDate() : 0, dt = n > 1 ? ', in ' + n + ' days' : n === 1 ? ', tomorrow' : '';
+      days.forEach(function (e) { if (e.textContent !== dt) e.textContent = dt; });
+    }
+    paintClosed(); setInterval(paintClosed, 60000);
+    var left = END - Date.now(); if (left > 0 && left < 2e9) setTimeout(paintClosed, left + 40);
+    d.addEventListener('visibilitychange', function () { if (!d.hidden) paintClosed(); });
+  })();
 })(document, window);

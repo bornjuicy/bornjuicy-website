@@ -248,3 +248,7 @@ footer .legal{display:grid;gap:4px;max-width:92ch}
 .bar-in svg.i{width:15px;height:15px}
 @media (max-width:359px){.bar-in a{font-size:12px;gap:5px;padding:0 4px}.bar-in svg.i{width:13px;height:13px}}
 @media (min-width:900px){.bar{display:none}}
+/* the shop closure notice (same rule and wording as the homepage): shown 9-27 Dec 2026, gone from 28 Dec by itself */
+html.reopened [data-closed],html:not(.reopened) [data-reopen]{display:none!important}
+.note{margin-top:18px;max-width:46ch;padding:13px 16px;border-radius:16px;border:1px solid rgba(255,179,71,.36);font-size:14.5px;line-height:1.45;color:var(--cream);text-wrap:balance}
+.note b{font-weight:500;color:var(--warm)}

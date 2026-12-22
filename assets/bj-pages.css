@@ -252,3 +252,13 @@ footer .legal{display:grid;gap:4px;max-width:92ch}
 html.reopened [data-closed],html:not(.reopened) [data-reopen]{display:none!important}
 .note{margin-top:18px;max-width:46ch;padding:13px 16px;border-radius:16px;border:1px solid rgba(255,179,71,.36);font-size:14.5px;line-height:1.45;color:var(--cream);text-wrap:balance}
 .note b{font-weight:500;color:var(--warm)}
+
+/* colour lux, 23 Dec 2026 (Nicol chose option A, "Yes, your picks"): champagne-gold satin with navy text, picking up the gold rings
+   of the 3D stage. Only on the main Order buttons: header, hero, phone bottom bar, and the Visit button on desktop (on a phone the bar
+   carries it). Every in-section button keeps its calm cream (navy on paper), so a screen never shows more than 2 accent buttons.
+   Navy #141C40 on #EAD7A8 = 11.6:1, on #C9A86A = 7.3:1. Research: colour-lux-20261223/RESEARCH.md */
+:root{--lux-a:#EAD7A8;--lux-b:#C9A86A}
+.nav .wa,.phero .wa,.bar-in a.w{background:linear-gradient(180deg,var(--lux-a) 0%,var(--lux-b) 100%);color:#141C40;box-shadow:inset 0 0 0 1px rgba(255,248,230,.5),0 10px 26px -16px rgba(201,168,106,.55)}
+.nav .wa:hover,.phero .wa:hover{background:linear-gradient(180deg,#F0E0B8 0%,#D2B47A 100%)}
+@media (min-width:900px){.visit .wa{background:linear-gradient(180deg,var(--lux-a) 0%,var(--lux-b) 100%);color:#141C40;box-shadow:inset 0 0 0 1px rgba(255,248,230,.5),0 10px 26px -16px rgba(201,168,106,.55)}.visit .wa:hover{background:linear-gradient(180deg,#F0E0B8 0%,#D2B47A 100%)}}
+.chip .dot{background:#C9A86A;box-shadow:0 0 0 4px rgba(201,168,106,.22)}
